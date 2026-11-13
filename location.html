@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>locate device</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; }
+        #map { height: 100vh; width: 100vw; }
+        #status {
+            position: absolute; top: 12px; left: 12px; z-index: 1000;
+            background: white; padding: 10px 16px; border-radius: 40px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="status">🛰️ locating...</div>
+    <div id="map"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Init map on world view
+        const map = L.map('map').setView([20, 0], 2);
+
+        // Tiles with referrer fix
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+            referrerPolicy: 'strict-origin-when-cross-origin'
+        }).addTo(map);
+
+        const status = document.getElementById('status');
+
+        // Locate automatically on page load
+        if (!navigator.geolocation) {
+            status.textContent = '❌ Geolocation not supported';
+        } else {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude, accuracy } = pos.coords;
+
+                    L.marker([latitude, longitude]).addTo(map)
+                        .bindPopup('You are here').openPopup();
+
+                    L.circle([latitude, longitude], {
+                        radius: accuracy,
+                        color: '#176b87',
+                        fillColor: '#4ba3c7',
+                        fillOpacity: 0.15
+                    }).addTo(map);
+
+                    map.setView([latitude, longitude], 15);
+                    status.textContent = `✅ ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+                },
+                (err) => {
+                    status.textContent = '❌ ' + err.message;
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+    </script>
+</body>
+</html>
